@@ -1399,6 +1399,20 @@ class VisarAgentTools(models.AbstractModel):
         if descartadas:
             domain.append(('stage_id', '!=', descartadas.id))
         lead = Lead.search(domain, order='id desc', limit=1)
+        if not lead and group:
+            # La MISMA charla que empezo sin servicio (una pregunta, una
+            # valoracion que no era) y ya lo eligio: se le pone el grupo al lead
+            # que habia en vez de abrir otro. Con dos, el primero se quedaba en
+            # «Nuevo» con el recontacto armado mientras la orden caia en el
+            # segundo (23-nov-2026). Solo si sigue en «Nuevo»: uno escalado o
+            # avanzado ya lo esta trabajando alguien.
+            sin_grupo = [('visar_service_group_id', '=', False)
+                         if d[0] == 'visar_service_group_id' else d
+                         for d in domain]
+            lead = Lead.search(sin_grupo + [('stage_id', '=', nuevo.id)],
+                               order='id desc', limit=1)
+            if lead:
+                lead.visar_service_group_id = group.id
         if lead:
             if partner and not lead.partner_id:
                 # El partner aparecio despues de crear el lead: enlazarlo.

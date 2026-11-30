@@ -2309,6 +2309,14 @@ class AppointmentType(models.Model):
                         vocab, VISAR_STEP_SERVICES, VISAR_SERVICIO_VALORACION),
                     # Se CONTESTA pero no se DICE (Visar, 9-oct-2026).
                     'oculta': True,
+                    # Solo la eligen sus PALABRAS, no la etiqueta. Con la
+                    # etiqueta puntuando, *"programar una visita"* casaba
+                    # "Visita" y saltaba el menú directo al aviso de valoración
+                    # (chat real del 23-nov-2026). Quien pide una visita sin
+                    # decir de qué tiene que ver los servicios; la valoración
+                    # queda para quien la nombra y para los cortes (plagas
+                    # especiales, superficies fuera del tabulador).
+                    'solo_sinonimos': True,
                 })
             return {
                 'step': step_key, 'kind': 'multi', 'answer_key': 'group_ids',

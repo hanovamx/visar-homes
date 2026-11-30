@@ -69,6 +69,7 @@ MOTIVOS = {
     'apagado': "El recontacto está apagado",
     'caducado': "Se pasó la ventana de 24 h de WhatsApp",
     'descartada': "La oportunidad pasó a Descartadas",
+    'pagado': "Ya pagó o confirmó una orden",
 }
 
 # Los descartes que NO se rearman aunque el cliente vuelva a escribir. Terminar
@@ -299,7 +300,41 @@ class CrmLead(models.Model):
             return 'etapa_avanzada'
         if self._visar_wa_ya_es_cliente():
             return 'cliente_existente'
+        if self._visar_wa_pago_despues():
+            return 'pagado'
         return None
+
+    def _visar_wa_pago_despues(self):
+        """¿Este cliente confirmó una orden desde que se abrió el lead?
+
+        La etapa no basta: la orden puede quedar en OTRO lead del mismo
+        teléfono. El 23-nov-2026 una clienta empezó por una valoración (lead
+        sin grupo), cambió a fumigación (lead nuevo, con grupo), pagó, y al día
+        siguiente el primero —que seguía en «Nuevo» y sin grupo, así que
+        ninguna otra exclusión lo veía— le preguntó si todavía le interesaba.
+
+        Cuenta una orden confirmada después de abrir el lead, del mismo cliente
+        o de cualquier lead con el mismo teléfono. Una orden de ANTES no: quien
+        ya compró y vuelve a preguntar por otra cosa sí merece el recontacto.
+        """
+        self.ensure_one()
+        if not self.create_date:
+            return False
+        dominio_cliente = []
+        if self.partner_id:
+            dominio_cliente.append(('partner_id', 'child_of',
+                                    self.partner_id.commercial_partner_id.id))
+        if self.visar_wa_phone_norm:
+            dominio_cliente.append(('opportunity_id.visar_wa_phone_norm', '=',
+                                    self.visar_wa_phone_norm))
+        if not dominio_cliente:
+            return False
+        if len(dominio_cliente) == 2:
+            dominio_cliente = ['|'] + dominio_cliente
+        return bool(self.env['sale.order'].sudo().search_count(
+            dominio_cliente + [('state', '=', 'sale'),
+                               ('date_order', '>=', self.create_date)],
+            limit=1))
 
     def _visar_wa_ya_es_cliente(self):
         """¿El contacto ya tiene servicio con Visar en el grupo del lead?

@@ -35,3 +35,4 @@ from . import test_bandeja
 from . import test_whatsapp_numero
 from . import test_recordatorio
 from . import test_descartadas_agente
+from . import test_recontacto_pagado

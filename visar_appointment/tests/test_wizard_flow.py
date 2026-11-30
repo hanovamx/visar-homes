@@ -1092,6 +1092,10 @@ class TestWizardFlow(TransactionCase):
         fila = [o for o in paso['options'] if o['value'] == 'valoracion']
         self.assertEqual(len(fila), 1)
         self.assertIn('valoracion', fila[0]['keywords'])
+        # Solo sus palabras: con la etiqueta puntuando, "programar una
+        # visita" la elegía por "Visita" (chat real del 23-nov-2026).
+        self.assertTrue(fila[0].get('solo_sinonimos'))
+        self.assertNotIn('visita', fila[0]['keywords'])
 
     def test_pedir_la_valoracion_no_pregunta_que_servicio_ni_que_plaga(self):
         """Del primer paso al aviso con el precio, y de ahí a la dirección."""
